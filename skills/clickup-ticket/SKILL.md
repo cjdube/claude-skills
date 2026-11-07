@@ -1,0 +1,114 @@
+---
+name: clickup-ticket
+description: File ClickUp Tasks. Quick mode — the user gives one issue or a list of them in a sentence ("add a ticket for…", "put these on the backlog", "make tickets for these") — files one Task per issue in the project's ClickUp List. Plan mode files the current Claude Code session's plan, or a .md file the user names, as one Task with the file attached. Use when the user says "file this as a ticket", "make a ClickUp task for this", "put this on the board", or runs /clickup-ticket. Needs ClickUp's official MCP server.
+---
+
+# File ClickUp tickets
+
+This skill uses ClickUp's official MCP server. Its tools are named
+`clickup_*`, for example `clickup_create_task`.
+
+**No `clickup_*` tools?** Stop and tell the user how to add the server:
+
+```bash
+claude mcp add --transport http clickup https://mcp.clickup.com/mcp
+```
+
+Then they run `/mcp` in Claude Code and sign in to ClickUp. In the Claude
+apps, they add `https://mcp.clickup.com/mcp` as a custom connector instead.
+
+The user asking is the approval. Once any questions are answered, file the
+Tasks in the same turn. Do not stop to confirm between steps.
+
+## 1. Find the List
+
+Tasks live in a List. Use the first of these that gives one:
+
+1. A List or Space the user names in the message.
+2. A line in the project's `CLAUDE.md` like this:
+
+   ```
+   ClickUp list: Backlog (Space: MyApp)
+   ClickUp tag: from-claude
+   ```
+
+   The tag line is optional.
+3. Ask the user. Then offer to add the `ClickUp list:` line to `CLAUDE.md`,
+   so the next ticket needs no question.
+
+Get the List id with `clickup_get_workspace_hierarchy`. If the name matches
+more than one List, ask which one.
+
+## Quick mode: one issue, or a list of them
+
+Use this when the user describes the issues in the message — "add a ticket:
+the search page is slow on phones", or a pasted list.
+
+**Ask only when an issue is unclear.** An issue is unclear when a reader next
+month could not tell what is wrong or what done looks like — "fix the
+emails", "the map thing". For those, ask 1 to 3 short questions, such as
+"What did you see?", "Who does it affect?", "What does done look like?".
+Ask about all unclear issues in one message, then wait. Clear issues get no
+questions.
+
+**Write one title per issue.** Short and specific, in the user's words, under
+80 characters. Put the rest of what the user said, and their answers, in a
+one- to three-sentence description. Leave the description out only when the
+title says it all. Priority is `normal` unless the user said `urgent`, `high`
+or `low`.
+
+**Check for a duplicate.** Call `clickup_search` with each title. If an open
+Task with the same meaning exists, skip that issue and tell the user its
+title and URL.
+
+**File each issue** with `clickup_create_task`: the List id, the title, the
+description and the priority. Do not set a status; the Task gets the List's
+first one. If `CLAUDE.md` names a tag, add it with `clickup_add_tag_to_task`.
+
+## Plan mode: file a plan or a document
+
+Use this when the user asks to file *this session*, *this plan*, or names a
+`.md` file.
+
+**Pick the file.** In this order:
+
+1. A `.md` file the user names.
+2. This session's plan file, from plan mode.
+3. A `.md` file this session wrote in the working directory. If there are
+   several, ask which one.
+
+None of these: say so and stop.
+
+**Build the Task from the file.** Do not invent the content.
+
+- **Title:** the file's first `# ` heading. No heading: ask the user for a
+  title.
+- **Description:** in this order —
+  - For a session plan: the user's first message in this session, as a
+    `>` quote, so a reader sees what was asked.
+  - The file's first paragraph.
+  - A bullet list of the file's `## ` headings.
+  - One line: "Full plan attached: `<file name>`".
+- **Priority:** as in quick mode.
+
+**Check for a duplicate**, as in quick mode. If one exists, show its URL and
+stop. File a second one only if the user asks.
+
+**File it.**
+
+1. Show the user the title, the List and the file name in one short message.
+   Then continue at once. Do not wait for a reply.
+2. Create the Task with `clickup_create_task`.
+3. Attach the file with `clickup_attach_task_file` (base64 content and the
+   file name).
+4. If the user or `CLAUDE.md` names a status, set it with
+   `clickup_update_task`. If `CLAUDE.md` names a tag, add it.
+
+**If a step after step 2 fails**, the Task already exists. Tell the user which
+step failed and give the Task URL. Do not run the steps again: that files a
+second Task.
+
+## Report
+
+One line per Task: title and URL. Then list any you skipped as duplicates,
+and any that failed, with the error.

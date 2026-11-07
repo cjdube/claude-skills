@@ -1,0 +1,194 @@
+<title>Memory Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f4ef;--card:#fffdf8;--ink:#1d1b17;--muted:#6b665c;--line:#e2ddd2;
+  --keep:#2f7d4f;--keep-bg:#e3f1e8;--trim:#a86a00;--trim-bg:#fbefd6;
+  --merge:#2d5fa8;--merge-bg:#e1eaf7;--drop:#b3372e;--drop-bg:#f7e1de;
+  --accent:#1d1b17;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#16150f;--card:#1f1d17;--ink:#ece8de;--muted:#9c968a;--line:#35322a;
+  --keep:#6cc491;--keep-bg:#1d3326;--trim:#e0a94a;--trim-bg:#3a2e17;
+  --merge:#7fa8e6;--merge-bg:#1c2940;--drop:#e7867d;--drop-bg:#3d1f1c;--accent:#ece8de;
+}}
+:root[data-theme="dark"]{
+  --bg:#16150f;--card:#1f1d17;--ink:#ece8de;--muted:#9c968a;--line:#35322a;
+  --keep:#6cc491;--keep-bg:#1d3326;--trim:#e0a94a;--trim-bg:#3a2e17;
+  --merge:#7fa8e6;--merge-bg:#1c2940;--drop:#e7867d;--drop-bg:#3d1f1c;--accent:#ece8de;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px 96px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:1.4rem}
+.stat span{color:var(--muted);font-size:.85rem}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:14px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.status{margin-left:auto;color:var(--muted);font-size:.85rem}
+.row{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:14px;margin-bottom:10px}
+.row.changed{box-shadow:0 0 0 2px var(--c) inset}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}
+.file{font-family:"JetBrains Mono",monospace;font-size:.88rem;font-weight:600;word-break:break-all}
+.desc{margin:6px 0}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tag{font-size:.78rem;padding:2px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.tag.hot{color:var(--keep);border-color:var(--keep)}
+.tag.warn{color:var(--drop);border-color:var(--drop)}
+.why{color:var(--muted);font-size:.92rem;margin:6px 0 10px}
+.why b{color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:.88rem;padding:6px 12px;border:0;background:var(--card);color:var(--ink);cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--c);color:var(--card);font-weight:700}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input.note,input.into{font:inherit;font-size:.88rem;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);flex:1;min-width:160px}
+input.into{font-family:"JetBrains Mono",monospace;font-size:.8rem}
+.v-keep{--c:var(--keep)}.v-trim{--c:var(--trim)}.v-merge{--c:var(--merge)}.v-drop{--c:var(--drop)}
+.done{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.done button{font:inherit;font-weight:700;padding:10px 20px;border-radius:8px;border:0;background:var(--keep);color:var(--card);cursor:pointer}
+.done button:disabled{opacity:.5;cursor:default}
+.legend{font-size:.9rem;color:var(--muted);margin:0 0 16px}
+.legend b.k{color:var(--keep)}.legend b.t{color:var(--trim)}.legend b.m{color:var(--merge)}.legend b.d{color:var(--drop)}
+</style>
+
+<main>
+  <h1>Memory review</h1>
+  <p class="sub" id="sub"></p>
+  <div class="stats" id="stats"></div>
+  <p class="legend"><b class="k">Keep</b> as is. <b class="t">Trim</b> = cut the story, keep the lesson. <b class="m">Merge</b> = fold into another memory. <b class="d">Drop</b> = delete. Each row starts on my pick. Change only what you disagree with. Every change saves by itself.</p>
+  <div class="bar" id="bar"></div>
+  <div id="list"></div>
+</main>
+<div class="done"><span id="doneMsg" class="status"></span><button id="doneBtn">Done reviewing</button></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const V = ["keep","trim","merge","drop"];
+const LABEL = {keep:"Keep",trim:"Trim",merge:"Merge",drop:"Drop"};
+const rows = DATA.rows.map(r => ({...r, stem: r.file.replace(/\.md$/,""), mine: r.verdict, choice: r.verdict, into: r.target || "", note: ""}));
+let filter = "all";
+let db = null;
+
+document.getElementById("sub").textContent =
+  `${DATA.project} · ${rows.length} memories · usage from ${DATA.sessions} past sessions${DATA.sessions_since ? " since " + DATA.sessions_since : ""}`;
+
+function renderStats(){
+  const unread = rows.filter(r => r.sessions_read === 0).length;
+  const c = v => rows.filter(r => r.choice === v).length;
+  const s = [
+    [(DATA.index_bytes/1024).toFixed(1)+" KB", "MEMORY.md, loaded every session"],
+    [unread+" / "+rows.length, "never opened in any session"],
+    [c("keep")+" keep · "+c("trim")+" trim", "stay in the index"],
+    [c("merge")+" merge · "+c("drop")+" drop", "leave the index"],
+  ];
+  document.getElementById("stats").innerHTML = s.map(([b,t]) => `<div class="stat"><b>${b}</b><span>${t}</span></div>`).join("");
+}
+
+function renderBar(){
+  const bar = document.getElementById("bar");
+  const opts = [["all","All"],...V.map(v=>[v,LABEL[v]]),["changed","Changed by you"]];
+  bar.innerHTML = "";
+  for (const [k,l] of opts){
+    const n = k==="all" ? rows.length : k==="changed" ? rows.filter(isChanged).length : rows.filter(r=>r.choice===k).length;
+    const b = document.createElement("button");
+    b.className = "chip"; b.setAttribute("aria-pressed", filter===k);
+    b.textContent = `${l} (${n})`;
+    b.onclick = () => { filter = k; renderBar(); renderList(); };
+    bar.appendChild(b);
+  }
+  const st = document.createElement("span");
+  st.className = "status"; st.id = "saveStatus";
+  st.textContent = db ? "Saving on" : "Connecting…";
+  bar.appendChild(st);
+}
+
+const isChanged = r => r.choice !== r.mine || (r.choice==="merge" && r.into !== (r.target||"")) || r.note;
+
+function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text!=null) e.textContent = text; return e; }
+
+function renderList(){
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  const shown = rows.filter(r => filter==="all" || (filter==="changed" ? isChanged(r) : r.choice===filter));
+  for (const r of shown){
+    const d = el("div", `row v-${r.choice}${isChanged(r)?" changed":""}`);
+    const top = el("div","top");
+    top.appendChild(el("span","file",r.file));
+    top.appendChild(el("span","tag",r.type));
+    d.appendChild(top);
+    d.appendChild(el("div","desc",r.description));
+    const meta = el("div","meta");
+    meta.appendChild(el("span", "tag"+(r.sessions_read>=2?" hot":""), `opened in ${r.sessions_read} session${r.sessions_read===1?"":"s"}`));
+    meta.appendChild(el("span","tag",`${(r.bytes/1024).toFixed(1)} KB`));
+    meta.appendChild(el("span","tag",`edited ${r.modified}`));
+    if (!r.in_index) meta.appendChild(el("span","tag warn","not in index"));
+    for (const p of r.paths_missing) meta.appendChild(el("span","tag warn",`gone: ${p}`));
+    d.appendChild(meta);
+    const why = el("div","why");
+    const b = el("b",null,`My pick: ${LABEL[r.mine]}${r.mine==="merge"?" into "+r.target:""}. `);
+    why.appendChild(b); why.appendChild(document.createTextNode(r.reason));
+    d.appendChild(why);
+    const ctl = el("div","controls");
+    const seg = el("div","seg");
+    for (const v of V){
+      const btn = el("button",null,LABEL[v]);
+      btn.setAttribute("aria-pressed", r.choice===v);
+      btn.onclick = () => { r.choice = v; save(r); renderStats(); renderBar(); renderList(); };
+      seg.appendChild(btn);
+    }
+    ctl.appendChild(seg);
+    if (r.choice==="merge"){
+      const inp = el("input","into"); inp.placeholder = "merge into (file stem)"; inp.value = r.into;
+      inp.onchange = () => { r.into = inp.value.trim(); save(r); renderBar(); };
+      ctl.appendChild(inp);
+    }
+    const note = el("input","note"); note.placeholder = "Note to Claude (optional)"; note.value = r.note;
+    note.onchange = () => { r.note = note.value.trim(); save(r); renderBar(); };
+    ctl.appendChild(note);
+    d.appendChild(ctl);
+    list.appendChild(d);
+  }
+}
+
+function setStatus(t){ const s = document.getElementById("saveStatus"); if (s) s.textContent = t; }
+
+async function save(r){
+  if (!db){ setStatus("Not saved: storage unavailable"); return; }
+  try {
+    await db.doc(`decisions/${r.stem}`).set({verdict: r.choice, merge_into: r.choice==="merge" ? r.into : null, note: r.note || null, at: new Date().toISOString()});
+    setStatus("Saved " + new Date().toLocaleTimeString());
+  } catch(e){ setStatus("Save failed: " + (e.code || e.message)); }
+}
+
+document.getElementById("doneBtn").onclick = async () => {
+  const msg = document.getElementById("doneMsg");
+  if (!db){ msg.textContent = "Storage unavailable. Tell Claude your changes in chat."; return; }
+  try {
+    await db.doc("review/status").set({done: true, changed: rows.filter(isChanged).length, at: new Date().toISOString()});
+    msg.textContent = "Marked done. Tell Claude “done” in chat.";
+  } catch(e){ msg.textContent = "Failed: " + (e.code || e.message); }
+};
+
+renderStats(); renderBar(); renderList();
+
+(async () => {
+  try { db = await window.claude?.use("db"); } catch { db = null; }
+  if (!db){ setStatus("Storage unavailable"); return; }
+  try {
+    const snap = await db.collection("decisions").get();
+    const docs = snap.docs || snap;
+    for (const d of docs){
+      const id = d.id, v = typeof d.data === "function" ? d.data() : d.data;
+      const r = rows.find(x => x.stem === id);
+      if (r && v){ r.choice = v.verdict || r.choice; r.into = v.merge_into || r.into; r.note = v.note || ""; }
+    }
+  } catch {}
+  renderStats(); renderBar(); renderList(); setStatus("Saving on");
+})();
+</script>
