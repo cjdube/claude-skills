@@ -12,7 +12,7 @@ Skills I use with [Claude Code](https://claude.com/claude-code). Each folder in
 | [session-memory](skills/session-memory) | At the end of a session, proposes facts worth saving to Claude's memory and writes the ones you approve. |
 | [product-site-review](skills/product-site-review) | Compares what a product has shipped with what its website says, and writes the new site copy. |
 | [clickup-read](skills/clickup-read) | Reads a ClickUp Task with its comments, or lists Tasks in a Space or List. |
-| [clickup-ticket](skills/clickup-ticket) | Files ClickUp Tasks from a quick list of issues, or files a session's plan as a Task with the plan attached. |
+| [clickup-ticket](skills/clickup-ticket) | Files ClickUp Tasks from a quick list of issues, files a session's plan as a Task with the plan attached, or updates the matching Task when work ships. |
 
 ## Install
 

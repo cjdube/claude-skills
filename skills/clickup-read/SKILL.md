@@ -37,8 +37,8 @@ Closed Tasks count too. A user who asks about a ticket may mean a done one.
    if the user asked for one.
 3. Leave out closed Tasks unless the user asks for them.
 
-If the user names no Space, look in the project's `CLAUDE.md` for a
-`ClickUp list:` line (clickup-ticket writes one). If there is none, ask.
+If the user names no Space, look for a `ClickUp list:` line in the
+project's `CLAUDE.md` or in this session's context (a hook can put it there). If there is none, ask.
 
 Report one line per Task: title, status, URL.
 

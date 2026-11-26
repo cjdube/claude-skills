@@ -1,6 +1,6 @@
 ---
 name: clickup-ticket
-description: File ClickUp Tasks. Quick mode — the user gives one issue or a list of them in a sentence ("add a ticket for…", "put these on the backlog", "make tickets for these") — files one Task per issue in the project's ClickUp List. Plan mode files the current Claude Code session's plan, or a .md file the user names, as one Task with the file attached. Use when the user says "file this as a ticket", "make a ClickUp task for this", "put this on the board", or runs /clickup-ticket. Needs ClickUp's official MCP server.
+description: File ClickUp Tasks. Quick mode — the user gives one issue or a list of them in a sentence ("add a ticket for…", "put these on the backlog", "make tickets for these") — files one Task per issue in the project's ClickUp List. Plan mode files the current Claude Code session's plan, or a .md file the user names, as one Task with the file attached. Sync mode, after the session's work is committed or pushed, comments on the matching Task (moving its status when the project says to), or files one if none exists. Use when the user says "file this as a ticket", "make a ClickUp task for this", "put this on the board", "update the ticket", or runs /clickup-ticket. Needs ClickUp's official MCP server.
 ---
 
 # File ClickUp tickets
@@ -25,7 +25,8 @@ Tasks in the same turn. Do not stop to confirm between steps.
 Tasks live in a List. Use the first of these that gives one:
 
 1. A List or Space the user names in the message.
-2. A line in the project's `CLAUDE.md` like this:
+2. A line in the project's `CLAUDE.md`, or in this session's context (a
+   hook can put it there), like this:
 
    ```
    ClickUp list: Backlog (Space: MyApp)
@@ -107,6 +108,31 @@ stop. File a second one only if the user asks.
 **If a step after step 2 fails**, the Task already exists. Tell the user which
 step failed and give the Task URL. Do not run the steps again: that files a
 second Task.
+
+## Sync mode: record the work this session did
+
+Use this when the session's work is done — committed or pushed — or when the
+user says "update the ticket". The goal: every piece of shipped work has one
+Task, and that Task says what was done.
+
+1. **Find the Task.** Use the Task this session already found or filed. If
+   there is none, call `clickup_search` with the words of the feature or fix
+   and keep open Tasks with the same meaning. More than one: ask which.
+2. **Found: update it.**
+   - Add a comment to the Task (`clickup_create_comment`): two to four
+     sentences on what changed, plus the branch, the commit or the PR URL.
+   - Move the status if `CLAUDE.md` or the session context names one for
+     finished work, or the user says the work is done. Otherwise leave it.
+   - Do not rewrite the description. It is the spec, not the log.
+3. **Not found: file one.** Use quick mode with one issue: the title is the
+   work this session did, the description is what changed and why. Then do
+   step 2 on the new Task.
+
+Do not stop to confirm. Report one line: the Task title, what you did
+(commented, moved to `<status>`, or filed), and the URL.
+
+If a project's `CLAUDE.md` has more ClickUp rules (custom fields, statuses),
+follow them in every mode.
 
 ## Report
 
