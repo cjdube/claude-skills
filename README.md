@@ -42,6 +42,44 @@ List?" question, add a line to your project's `CLAUDE.md`:
 ClickUp list: Backlog (Space: MyApp)
 ```
 
+### ClickUp-first hook (optional)
+
+[hooks/clickup-first.sh](hooks/clickup-first.sh) puts ClickUp first in the
+projects you map. It calls nothing itself; it only adds instructions to the
+session:
+
+- **At session start**, it names the project's ClickUp List and tells Claude
+  to search ClickUp for a Task before it starts a feature or fix.
+- **After a `git push`**, it tells Claude to run clickup-ticket in sync mode:
+  comment on the Task, or file one if there is none.
+
+To set it up:
+
+1. Copy it and make it executable:
+
+   ```bash
+   mkdir -p ~/.claude/hooks && cp claude-skills/hooks/clickup-first.sh ~/.claude/hooks/ && chmod +x ~/.claude/hooks/clickup-first.sh
+   ```
+
+2. Edit the `case` block to map your project folders to your Lists. A folder
+   that is not in the block gets nothing. Worktrees use the main checkout's
+   folder name.
+3. Add it to `~/.claude/settings.json` under `hooks`, on two events:
+
+   ```json
+   "SessionStart": [
+     { "hooks": [{ "type": "command", "command": "~/.claude/hooks/clickup-first.sh" }] }
+   ],
+   "PostToolUse": [
+     { "matcher": "Bash", "hooks": [{ "type": "command", "command": "~/.claude/hooks/clickup-first.sh" }] }
+   ]
+   ```
+
+   If those events already have entries, add these next to them.
+4. Start a new session in a mapped project.
+
+The hook needs `jq` at `/usr/bin/jq`, which macOS 15 and later include.
+
 ## License
 
 [MIT](LICENSE)
