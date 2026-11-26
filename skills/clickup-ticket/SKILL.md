@@ -31,7 +31,7 @@ Tasks live in a List. Use the first of these that gives one:
    ```
    ClickUp list: Backlog (Space: MyApp)
    ClickUp tag: from-claude
-   ClickUp tags allowed: bug, feature, ux, security
+   ClickUp tags allowed: bug (something is broken); feature (a new thing the app can do); ux
    ClickUp tags never: deploy-now
    ```
 
@@ -50,7 +50,9 @@ Do this for every Task you file, and in sync mode for the Task you update.
 - **`ClickUp tags allowed:`** — pick the tags from this list that fit the
   work, usually one to three. Judge by what the work is (a `bug`, a
   `feature`, `security` work) and which part it touches. None fit: add none.
-  Use the exact names in the list.
+  A tag may carry its meaning in brackets after its name; go by that
+  meaning, not your own reading of the name. The tag to add is the name
+  alone, exactly as written.
 - **A tag not on the allowed list is never added.** No allowed list means no
   picked tags. Never create a tag.
 - **`ClickUp tags never:`** — never add these, even when one seems to fit

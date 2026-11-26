@@ -12,10 +12,11 @@ CWD=$(printf '%s' "$INPUT" | /usr/bin/jq -r '.cwd // ""' 2>/dev/null) || exit 0
 COMMON=$(git -C "$CWD" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
 REPO=$(basename "$(dirname "$COMMON")")
 
-# Folder -> "List (Space: X)", the tags Claude may pick (ALLOWED, exact ClickUp
-# names), tags it must never apply (NEVER), and the project's own ClickUp rules.
+# Folder -> "List (Space: X)", the tags Claude may pick (ALLOWED: "name (meaning)"
+# entries split by "; ", names exact as in ClickUp), tags it must never apply
+# (NEVER), and the project's own ClickUp rules.
 # A tag left out of ALLOWED is never auto-applied; NEVER is a second guard.
-WREN_ALLOWED="agentic, bug, coordinator, efficiency, feature, game, maintenance, obsidianwikiagent, observability, scribejay, security, skill, tweak, ux, wren"
+WREN_ALLOWED="agentic (Wren works by itself, unprompted: briefs, rollups, learning loops, background jobs); bug (something is broken or wrong); efficiency (less cost, fewer tokens, or faster runs); feature (a new thing Wren or a tool can do); game (the Train Game or other game projects); maintenance (repository reviews, clean-ups, quieting noisy logs); obsidianwikiagent (the ObsidianWikiAgent app and its learnings wiki); observability (logs, health checks, and seeing what the system is doing); scribejay (the ScribeJay app); security (secrets, permissions, access, and safe handling of data); skill (a Claude Code or Codex skill); tweak (a small change to something that already works, such as a rename or a skip rule); ux (how a screen, message or flow looks and feels to the user); wren (the Wren app itself, in LocalLLMAgent)"
 # These tags make Wren act on the Task; auto-applying them could loop.
 WREN_NEVER="wren-build, wren-context, wren-research"
 WREN_RULES="Statuses: idea, designed, building, parked, shipped. A filed plan goes to designed. Shipped work goes to shipped."
@@ -30,16 +31,16 @@ case "$REPO" in
                   RULES="$WREN_RULES Work in this folder always gets the obsidianwikiagent tag." ;;
   PodiumBoard|PodiumBoardSite)
                   LIST="List (Space: PodiumBoard)"
-                  ALLOWED="admin, coordinator, feature, host, login, maintenance, observability, presenter, security, ux"
+                  ALLOWED="admin (admin work, setup, switchover, email delivery); coordinator (screens and actions for coordinators); feature (a new thing the app can do); host (screens, forms and emails for hosts); login (sign-in, log-in-as, the login page); maintenance (repository reviews and clean-ups); observability (logs, health checks, and seeing what the system is doing); presenter (screens and emails for presenters); security (secrets, permissions, access, and safe handling of data); ux (how a screen, message or flow looks and feels to the user)"
                   RULES="Shipped work goes to complete." ;;
   Townsight|Townsight-email)
                   LIST="List (Space: Townsight)"; ALLOWED=""
                   RULES="Shipped work goes to complete." ;;
-  RunApp)         LIST="List (Space: Join Our Run)"; ALLOWED="premium"
+  RunApp)         LIST="List (Space: Join Our Run)"; ALLOWED="premium (paid features and ideas for paid features)"
                   RULES="Shipped work goes to complete." ;;
   VibeFoundry)    LIST="List (Space: VibeFoundry)"; ALLOWED=""
                   RULES="Shipped work goes to complete." ;;
-  AiBuilderBlog)  LIST="Blog Planner (Space: Blog)"; ALLOWED="ai, scribejay"
+  AiBuilderBlog)  LIST="Blog Planner (Space: Blog)"; ALLOWED="ai (a post about AI); scribejay (a post about ScribeJay)"
                   RULES="Blog Tasks are sorted by custom fields; follow the ClickUp section of this project's CLAUDE.md." ;;
   *) exit 0 ;;
 esac
