@@ -1,0 +1,252 @@
+<title>Session Cleanup Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: same house style as the memory-review page. Summary, sticky filter bar, one row per session, fixed decision bar at the bottom. */
+:root{
+  --bg:#f6f4ef;--card:#fffdf8;--ink:#1d1b17;--muted:#6b665c;--line:#e2ddd2;
+  --wait:#b3372e;--wait-bg:#f7e1de;--opt:#2d5fa8;--opt-bg:#e1eaf7;
+  --stale:#a86a00;--stale-bg:#fbefd6;--done:#2f7d4f;--done-bg:#e3f1e8;--accent:#1d1b17;
+  --body:"Atkinson Hyperlegible",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#16150f;--card:#1f1d17;--ink:#ece8de;--muted:#9c968a;--line:#35322a;
+  --wait:#e7867d;--wait-bg:#3d1f1c;--opt:#7fa8e6;--opt-bg:#1c2940;
+  --stale:#e0a94a;--stale-bg:#3a2e17;--done:#6cc491;--done-bg:#1d3326;--accent:#ece8de;color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#16150f;--card:#1f1d17;--ink:#ece8de;--muted:#9c968a;--line:#35322a;
+  --wait:#e7867d;--wait-bg:#3d1f1c;--opt:#7fa8e6;--opt-bg:#1c2940;
+  --stale:#e0a94a;--stale-bg:#3a2e17;--done:#6cc491;--done-bg:#1d3326;--accent:#ece8de;color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+main{max-width:1000px;margin:0 auto;padding-block:24px 140px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:1.6rem;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 6px}
+.status{margin-left:auto;color:var(--muted);font-size:.85rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.85rem}
+.note-line{color:var(--muted);font-size:.9rem;margin:0 0 16px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--opt);outline-offset:2px}
+
+.head,.row{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.6fr) minmax(0,1.8fr) minmax(0,1.4fr);gap:14px;align-items:start}
+.head{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:0 14px 6px 19px}
+.row{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.row.changed{box-shadow:0 0 0 2px var(--c) inset}
+.v-waiting{--c:var(--wait);--cb:var(--wait-bg)}.v-optional{--c:var(--opt);--cb:var(--opt-bg)}
+.v-stale{--c:var(--stale);--cb:var(--stale-bg)}.v-done{--c:var(--done);--cb:var(--done-bg)}
+.cell{min-width:0}
+.lbl{display:none;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.title{font-weight:700;overflow-wrap:anywhere}
+.meta{font-family:var(--mono);font-size:.75rem;color:var(--muted);overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:.78rem;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--cb);color:var(--c);margin-top:4px}
+.yes{color:var(--wait);font-weight:700}.no{color:var(--muted)}
+.small{font-size:.9rem}
+ul.sugg{margin:0;padding-left:18px;font-size:.9rem}
+.none{color:var(--muted);font-size:.9rem}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:.85rem;padding:5px 10px;border:0;background:var(--card);color:var(--ink);cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--card);font-weight:700}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.lock{font-size:.8rem;color:var(--wait);margin-top:4px}
+input.note{font:inherit;font-size:.85rem;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;margin-top:6px}
+.mine{font-size:.78rem;color:var(--muted);margin-top:4px}
+details.group{margin-top:14px}
+details.group summary{cursor:pointer;color:var(--muted);font-weight:700;padding:6px 0}
+
+.done{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:10px 14px;align-items:center;justify-content:center;flex-wrap:wrap}
+.tally{font-variant-numeric:tabular-nums;font-size:.95rem}
+.done button{font:inherit;font-weight:700;padding:9px 16px;border-radius:8px;cursor:pointer}
+.go{border:0;background:var(--done);color:var(--card)}
+.alt{border:1px solid var(--ink);background:transparent;color:var(--ink)}
+.done button:disabled{opacity:.45;cursor:default}
+.msg{flex-basis:100%;text-align:center;color:var(--muted);font-size:.88rem;min-height:1.2em}
+
+@media (max-width:720px){
+  .head{display:none}
+  .row{grid-template-columns:1fr;gap:8px}
+  .lbl{display:block}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<main>
+  <h1>Session cleanup</h1>
+  <p class="sub" id="sub"></p>
+  <div class="stats" id="stats"></div>
+  <p class="note-line" id="skipped"></p>
+  <div class="bar" id="bar"></div>
+  <div class="head" aria-hidden="true"><span>Session</span><span>Waiting on you?</span><span>Left open (not required)</span><span>Plan</span></div>
+  <div id="list"></div>
+  <details class="group" id="doneGroup"><summary id="doneSum"></summary><div id="doneList"></div></details>
+</main>
+
+<div class="done">
+  <span class="tally" id="tally"></span>
+  <button class="go" id="acceptBtn">Yes, do everything as suggested</button>
+  <button class="alt" id="applyBtn">Apply my changes</button>
+  <span class="msg" id="msg"></span>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+
+const ORDER = ["waiting","optional","stale","done"];
+const NAME = {waiting:"Waiting",optional:"Optional offer",stale:"Stale question",done:"Done"};
+const rows = DATA.rows.map(r => {
+  const mine = r.pinned || r.verdict === "waiting" ? "keep" : "archive";
+  return {...r, mine, plan: mine, note: ""};
+});
+let filter = "all";
+
+const $ = id => document.getElementById(id);
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+const isChanged = r => r.plan !== r.mine || r.note;
+
+$("sub").textContent = `${DATA.project} · ${rows.length} open sessions · scanned ${DATA.scanned}`;
+$("skipped").textContent = DATA.running_skipped
+  ? `${DATA.running_skipped} sessions are working right now. They are not on this list.` : "";
+
+function renderStats(){
+  $("stats").innerHTML = "";
+  for (const v of ORDER){
+    const n = rows.filter(r => r.verdict === v).length;
+    const s = el("div", `stat v-${v}`);
+    s.appendChild(el("b", null, String(n)));
+    s.appendChild(el("span", null, NAME[v]));
+    $("stats").appendChild(s);
+  }
+}
+
+function renderBar(){
+  const bar = $("bar"); bar.innerHTML = "";
+  const opts = [["all","All"], ...ORDER.filter(v => v !== "done").map(v => [v, NAME[v]]), ["changed","Changed by you"]];
+  for (const [k,l] of opts){
+    const n = k === "all" ? rows.length : k === "changed" ? rows.filter(isChanged).length : rows.filter(r => r.verdict === k).length;
+    const b = el("button", "chip", `${l} (${n})`);
+    b.setAttribute("aria-pressed", filter === k);
+    b.onclick = () => { filter = k; render(); };
+    bar.appendChild(b);
+  }
+  bar.appendChild(el("span", "status", status));
+}
+
+let db = null, status = "Connecting…";
+function setStatus(t){ status = t; const s = document.querySelector(".bar .status"); if (s) s.textContent = t; }
+
+async function save(r){
+  if (!db){ setStatus("Not saved: storage unavailable"); return false; }
+  try {
+    await db.doc(`decisions/${r.id}`).set({plan: r.plan, note: r.note || null, at: new Date().toISOString()});
+    setStatus("Saved " + new Date().toLocaleTimeString());
+    return true;
+  } catch(e){ setStatus("Save failed: " + (e.code || e.message)); return false; }
+}
+
+async function finish(mode){
+  if (!db){ $("msg").textContent = "Storage unavailable. Tell Claude your choices in chat."; return; }
+  try {
+    await db.doc("review/status").set({mode, archive: rows.filter(r => r.plan === "archive").length,
+      changed: rows.filter(isChanged).length, at: new Date().toISOString()});
+    $("msg").textContent = "Saved. Now tell Claude “done” in chat.";
+  } catch(e){ $("msg").textContent = "Failed: " + (e.code || e.message); }
+}
+
+function cell(label){ const c = el("div","cell"); c.appendChild(el("span","lbl",label)); return c; }
+
+function rowEl(r){
+  const d = el("div", `row v-${r.verdict}${isChanged(r) ? " changed" : ""}`);
+
+  const s = cell("Session");
+  s.appendChild(el("div","title",r.title));
+  s.appendChild(el("div","meta",`last active ${r.last} · ${r.id}`));
+  s.appendChild(el("span","pill",NAME[r.verdict]));
+  d.appendChild(s);
+
+  const w = cell("Waiting on you?");
+  if (r.verdict === "waiting"){ w.appendChild(el("div","yes","Yes")); w.appendChild(el("div","small",r.waiting_on)); }
+  else w.appendChild(el("div","no","No"));
+  d.appendChild(w);
+
+  const o = cell("Left open (not required)");
+  if (r.suggestions.length){ const ul = el("ul","sugg"); r.suggestions.forEach(t => ul.appendChild(el("li",null,t))); o.appendChild(ul); }
+  else o.appendChild(el("span","none","Nothing"));
+  d.appendChild(o);
+
+  const p = cell("Plan");
+  const seg = el("div","seg");
+  for (const [k,l] of [["archive","Archive"],["keep","Keep open"]]){
+    const b = el("button", null, l);
+    b.setAttribute("aria-pressed", r.plan === k);
+    if (r.pinned && k === "archive") b.disabled = true;
+    b.onclick = () => { r.plan = k; save(r); render(); };
+    seg.appendChild(b);
+  }
+  p.appendChild(seg);
+  if (r.pinned) p.appendChild(el("div","lock","Pinned. The app will not archive it. Unpin it first."));
+  else if (r.plan !== r.mine) p.appendChild(el("div","mine",`My pick was ${r.mine === "archive" ? "Archive" : "Keep open"}.`));
+  const note = el("input","note");
+  note.id = `note-${r.id}`; note.placeholder = "Note to Claude (optional)"; note.value = r.note;
+  note.setAttribute("aria-label", `Note for ${r.title}`);
+  note.onchange = () => { r.note = note.value.trim(); save(r); render(); };
+  p.appendChild(note);
+  d.appendChild(p);
+  return d;
+}
+
+function renderList(){
+  $("list").innerHTML = ""; $("doneList").innerHTML = "";
+  const shown = rows.filter(r => filter === "all" || (filter === "changed" ? isChanged(r) : r.verdict === filter));
+  const top = shown.filter(r => r.verdict !== "done" || isChanged(r) || r.pinned);
+  const quiet = filter === "all" ? shown.filter(r => !top.includes(r)) : [];
+  top.sort((a,b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict)).forEach(r => $("list").appendChild(rowEl(r)));
+  quiet.forEach(r => $("doneList").appendChild(rowEl(r)));
+  $("doneGroup").hidden = !quiet.length;
+  $("doneSum").textContent = `${quiet.length} done sessions, nothing left open`;
+}
+
+function renderTally(){
+  const a = rows.filter(r => r.plan === "archive").length;
+  const changed = rows.filter(isChanged).length;
+  $("tally").textContent = `Archive ${a} · keep ${rows.length - a} open`;
+  $("applyBtn").disabled = !changed;
+  $("applyBtn").textContent = changed ? `Apply my changes (${changed})` : "Apply my changes";
+}
+
+function render(){ renderStats(); renderBar(); renderList(); renderTally(); }
+
+$("acceptBtn").onclick = async () => {
+  // Put changed rows back on Claude's pick, so the saved decisions match the button.
+  const back = rows.filter(isChanged);
+  back.forEach(r => { r.plan = r.mine; r.note = ""; });
+  render();
+  for (const r of back) if (!(await save(r))) { $("msg").textContent = "Some rows did not save. Tell Claude in chat."; return; }
+  finish("accept_all");
+};
+$("applyBtn").onclick = () => finish("changes");
+
+render();
+
+(async () => {
+  try { db = await window.claude?.use("db"); } catch { db = null; }
+  if (!db){ setStatus("Storage unavailable"); return; }
+  try {
+    const snap = await db.collection("decisions").get();
+    for (const d of snap.docs){
+      const v = d.data(), r = rows.find(x => x.id === d.id);
+      if (r && v){ r.plan = v.plan === "archive" && !r.pinned ? "archive" : v.plan === "keep" ? "keep" : r.plan; r.note = v.note || ""; }
+    }
+  } catch {}
+  status = "Saving on";
+  render();
+})();
+</script>
