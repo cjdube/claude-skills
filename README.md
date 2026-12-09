@@ -7,7 +7,7 @@ Skills I use with [Claude Code](https://claude.com/claude-code). Each folder in
 |---|---|
 | [no-ai-slop](skills/no-ai-slop) | Edits drafts so they read sharper and more human, in the writer's own voice. Can also just flag AI-sounding patterns. |
 | [phased-plan](skills/phased-plan) | Plans a task in phases and gives each step to the cheapest model that can do it well (Opus, Sonnet or Haiku), with acceptance criteria and a final review. |
-| [repository-review](skills/repository-review) | Audits a whole repo for security, structure, performance and doc accuracy, then saves an evidence-backed plan to `docs/reviews/`. Changes no code. |
+| [repository-review](skills/repository-review) | Audits a whole repo for security, structure, performance and doc accuracy, then saves an evidence-backed plan to `docs/reviews/`. Changes no code, unless you ask for fix mode: then it commits the safe fixes and files a ClickUp ticket of what it found and did. |
 | [memory-review](skills/memory-review) | Prunes a project's Claude Code auto-memory: measures which memories get used, proposes keep/trim/merge/drop, and applies what you approve. |
 | [session-cleanup](skills/session-cleanup) | Clears finished sessions from the Claude desktop app's side panel: marks which ones still wait on you and what each left open, lets you check the plan on a page, then archives what you approve. |
 | [session-memory](skills/session-memory) | At the end of a session, proposes facts worth saving to Claude's memory and writes the ones you approve. |
