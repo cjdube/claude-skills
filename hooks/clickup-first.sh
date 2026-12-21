@@ -20,24 +20,27 @@ WREN_ALLOWED="agentic (Wren works by itself, unprompted: briefs, rollups, learni
 # These tags make Wren act on the Task; auto-applying them could loop.
 WREN_NEVER="wren-build, wren-context, wren-research"
 WREN_RULES="Statuses: idea, designed, building, parked, shipped. A filed plan goes to designed. Shipped work goes to shipped."
+# Who found each bug, so a monthly count shows which bugs reach users (baseline 2026-12-21).
+FOUND_BY="found-by-user (someone other than Craig reported the bug); found-by-me (Craig found the bug while using the app); found-by-review (a repository review or code review found the bug)"
+BUG_RULE="A Task for a fix of something broken gets the bug tag and exactly one found-by tag. Not sure who found it: ask Craig in one line."
 NEVER=""
 case "$REPO" in
-  LocalLLMAgent)  LIST="Backlog (Space: Wren)"; ALLOWED="$WREN_ALLOWED"; NEVER="$WREN_NEVER"
-                  RULES="$WREN_RULES Work in this folder always gets the wren tag." ;;
-  ScribeJay)      LIST="Backlog (Space: Wren)"; ALLOWED="$WREN_ALLOWED"; NEVER="$WREN_NEVER"
-                  RULES="$WREN_RULES Work in this folder always gets the scribejay tag." ;;
+  LocalLLMAgent)  LIST="Backlog (Space: Wren)"; ALLOWED="$WREN_ALLOWED; $FOUND_BY"; NEVER="$WREN_NEVER"
+                  RULES="$WREN_RULES $BUG_RULE Work in this folder always gets the wren tag." ;;
+  ScribeJay)      LIST="Backlog (Space: Wren)"; ALLOWED="$WREN_ALLOWED; $FOUND_BY"; NEVER="$WREN_NEVER"
+                  RULES="$WREN_RULES $BUG_RULE Work in this folder always gets the scribejay tag." ;;
   ObsidianWikiAgent)
-                  LIST="Backlog (Space: Wren)"; ALLOWED="$WREN_ALLOWED"; NEVER="$WREN_NEVER"
-                  RULES="$WREN_RULES Work in this folder always gets the obsidianwikiagent tag." ;;
+                  LIST="Backlog (Space: Wren)"; ALLOWED="$WREN_ALLOWED; $FOUND_BY"; NEVER="$WREN_NEVER"
+                  RULES="$WREN_RULES $BUG_RULE Work in this folder always gets the obsidianwikiagent tag." ;;
   PodiumBoard|PodiumBoardSite)
                   LIST="List (Space: PodiumBoard)"
-                  ALLOWED="admin (admin work, setup, switchover, email delivery); coordinator (screens and actions for coordinators); feature (a new thing the app can do); host (screens, forms and emails for hosts); login (sign-in, log-in-as, the login page); maintenance (repository reviews and clean-ups); observability (logs, health checks, and seeing what the system is doing); presenter (screens and emails for presenters); security (secrets, permissions, access, and safe handling of data); ux (how a screen, message or flow looks and feels to the user)"
-                  RULES="Shipped work goes to complete." ;;
+                  ALLOWED="admin (admin work, setup, switchover, email delivery); coordinator (screens and actions for coordinators); feature (a new thing the app can do); host (screens, forms and emails for hosts); login (sign-in, log-in-as, the login page); maintenance (repository reviews and clean-ups); observability (logs, health checks, and seeing what the system is doing); presenter (screens and emails for presenters); security (secrets, permissions, access, and safe handling of data); ux (how a screen, message or flow looks and feels to the user); bug (something is broken or wrong); $FOUND_BY"
+                  RULES="Shipped work goes to complete. $BUG_RULE" ;;
   Townsight|Townsight-email)
-                  LIST="List (Space: Townsight)"; ALLOWED=""
-                  RULES="Shipped work goes to complete." ;;
-  RunApp)         LIST="List (Space: Join Our Run)"; ALLOWED="premium (paid features and ideas for paid features)"
-                  RULES="Shipped work goes to complete." ;;
+                  LIST="List (Space: Townsight)"; ALLOWED="bug (something is broken or wrong); $FOUND_BY"
+                  RULES="Shipped work goes to complete. $BUG_RULE" ;;
+  RunApp)         LIST="List (Space: Join Our Run)"; ALLOWED="premium (paid features and ideas for paid features); bug (something is broken or wrong); $FOUND_BY"
+                  RULES="Shipped work goes to complete. $BUG_RULE" ;;
   VibeFoundry)    LIST="List (Space: VibeFoundry)"; ALLOWED=""
                   RULES="Shipped work goes to complete." ;;
   AiBuilderBlog)  LIST="Blog Planner (Space: Blog)"; ALLOWED="ai (a post about AI); scribejay (a post about ScribeJay)"

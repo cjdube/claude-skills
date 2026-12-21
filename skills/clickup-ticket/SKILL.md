@@ -154,8 +154,9 @@ Task, and that Task says what was done.
 Do not stop to confirm. Report one line: the Task title, what you did
 (commented, moved to `<status>`, or filed), and the URL.
 
-If a project's `CLAUDE.md` has more ClickUp rules (custom fields, statuses),
-follow them in every mode.
+If a project's `CLAUDE.md` or the session context has more ClickUp rules
+(custom fields, statuses, tags a kind of Task must get), follow them in every
+mode.
 
 ## Report
 
