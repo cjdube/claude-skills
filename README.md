@@ -8,6 +8,8 @@ Skills I use with [Claude Code](https://claude.com/claude-code). Each folder in
 | [no-ai-slop](skills/no-ai-slop) | Edits drafts so they read sharper and more human, in the writer's own voice. Can also just flag AI-sounding patterns. |
 | [phased-plan](skills/phased-plan) | Plans a task in phases and gives each step to the cheapest model that can do it well (Opus, Sonnet or Haiku), with acceptance criteria and a final review. |
 | [repository-review](skills/repository-review) | Audits a whole repo for security, structure, performance and doc accuracy, then saves an evidence-backed plan to `docs/reviews/`. Changes no code, unless you ask for fix mode: then it commits the safe fixes and files a ClickUp ticket of what it found and did. |
+| [red-team](skills/red-team) | Looks at your app the way an attacker would: logins, database table rules, leaked keys, and what a flood of calls would cost you. Ranks what it finds and changes nothing. |
+| [dependency-audit](skills/dependency-audit) | Lists what your project depends on that is outdated or has a security fix. After you approve, updates the riskiest first, one at a time, and tests after each. |
 | [memory-review](skills/memory-review) | Prunes a project's Claude Code auto-memory: measures which memories get used, proposes keep/trim/merge/drop, and applies what you approve. |
 | [session-cleanup](skills/session-cleanup) | Clears finished sessions from the Claude desktop app's side panel: marks which ones still wait on you and what each left open, lets you check the plan on a page, then archives what you approve. |
 | [session-memory](skills/session-memory) | At the end of a session, proposes facts worth saving to Claude's memory and writes the ones you approve. |
@@ -80,6 +82,11 @@ To set it up:
 4. Start a new session in a mapped project.
 
 The hook needs `jq` at `/usr/bin/jq`, which macOS 15 and later include.
+
+## Credits
+
+`red-team` and `dependency-audit` grew out of prompts shared by Austin Marchese
+(@austin.marchese). The wording here is my own, and Austin has not reviewed it.
 
 ## License
 
