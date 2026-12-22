@@ -31,8 +31,12 @@ example `/no-ai-slop`, or just ask for what it does.
 
 ## ClickUp skill
 
-The ClickUp skill uses ClickUp's official MCP server. Reading Tasks needs no
-skill: Claude uses the server's tools directly. Add it once:
+The ClickUp skill uses a small script, `clickup.mjs`, that calls ClickUp's REST
+API. It needs Node 20 or later and a token: in ClickUp, go to Settings > Apps >
+API Token, then set it as `CLICKUP_API_TOKEN`. The script has no delete command.
+
+ClickUp's official MCP server covers what the script does not. Without the
+Everything AI add-on, it has a daily call limit on most plans. Add it once:
 
 ```bash
 claude mcp add --transport http clickup https://mcp.clickup.com/mcp
