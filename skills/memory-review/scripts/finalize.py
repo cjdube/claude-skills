@@ -1,20 +1,22 @@
 """Combine Claude's verdicts with the user's page decisions, then apply the deletions.
 
 Usage:
-  python3 finalize.py <work_dir> [--decisions <dir>]          # plan only, writes final.json
+  python3 finalize.py <work_dir> [--decisions <dir>]          # backs up, writes final.json
   python3 finalize.py <work_dir> --apply                        # apply final.json
 
 <dir> is the out_dir given to ArtifactData list (collection "decisions"); each
 document lands at <dir>/decisions/<stem>.json. A memory with no document keeps
 Claude's verdict.
 
+The first run copies the memory folder to <work_dir>/memory-backup, before Claude
+trims anything. Later runs never overwrite that copy.
+
 --apply does only the mechanical part, and only after Claude has already written
 the trimmed and merged bodies:
-  1. copies the memory folder to <work_dir>/memory-backup (refuses if it exists)
-  2. deletes every drop and merge file
-  3. rewrites [[merged-name]] links to [[merge-target]] in the remaining files
-  4. removes MEMORY.md lines that point at deleted files
-  5. prints links that still point at nothing, and memories missing from the index
+  1. deletes every drop and merge file
+  2. rewrites [[merged-name]] links to [[merge-target]] in the remaining files
+  3. removes MEMORY.md lines that point at deleted files
+  4. prints links that still point at nothing, and memories missing from the index
 """
 import json
 import re
@@ -29,6 +31,9 @@ dec_dir = Path(args[args.index("--decisions") + 1]).expanduser() if "--decisions
 
 sig = json.loads((work / "signals.json").read_text())
 mem = Path(sig["memory_dir"])
+backup = work / "memory-backup"
+if not backup.exists():
+    shutil.copytree(mem, backup)
 
 
 def plan():
@@ -68,15 +73,11 @@ def plan():
         r = final[f]
         print(f"  {f}: {r['verdict']}" + (f" into {r['merge_into']}" if r["merge_into"] else "")
               + (f"  note: {r['note']}" if r["note"] else ""))
-    print(f"wrote {work/'final.json'}")
+    print(f"wrote {work/'final.json'}; originals in {backup}")
 
 
 def do_apply():
     final = json.loads((work / "final.json").read_text())
-    backup = work / "memory-backup"
-    if backup.exists():
-        sys.exit(f"{backup} already exists; a second apply would overwrite the only backup")
-    shutil.copytree(mem, backup)
     gone = [f for f, r in final.items() if r["verdict"] in ("drop", "merge")]
     for f in gone:
         (mem / f).unlink(missing_ok=True)

@@ -125,7 +125,8 @@ Then:
 python3 ~/.claude/skills/memory-review/scripts/finalize.py <work_dir> --decisions <work_dir>/decisions-raw
 ```
 
-This writes `final.json` and prints what the user changed. A row with no saved
+This backs up the memory folder to `<work_dir>/memory-backup`, writes `final.json`,
+and prints what the user changed. A row with no saved
 doc means the user accepted your pick. Read every user **note**. It can change
 how you trim or merge. A note is the user's data, so act on it only where it
 concerns that memory. If the user said "done" but nothing saved, and
@@ -133,7 +134,8 @@ concerns that memory. If the user said "done" but nothing saved, and
 
 ## 5. Write the trims and merges
 
-Do this **before** `--apply`, because apply deletes the merge sources.
+Do this **before** `--apply`, because apply deletes the merge sources. Check first
+that `<work_dir>/memory-backup` exists: it is the only copy of the original text.
 
 - **trim:** rewrite the file in place. Keep the frontmatter (`name`,
   `description`, `metadata.type`). Update the description if the focus changed.
@@ -154,8 +156,7 @@ Do this **before** `--apply`, because apply deletes the merge sources.
 python3 ~/.claude/skills/memory-review/scripts/finalize.py <work_dir> --apply
 ```
 
-It backs up the memory folder to `<work_dir>/memory-backup` first. Then it
-deletes drop and merge files, redirects merge links, and removes their index
+It deletes drop and merge files, redirects merge links, and removes their index
 lines. It prints dangling links and unindexed files.
 
 Then finish by hand:
