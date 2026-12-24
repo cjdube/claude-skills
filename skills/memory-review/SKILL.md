@@ -47,21 +47,41 @@ line alone.
 Write `<work_dir>/verdicts.json`: `{"<file>.md": ["keep|trim|merge|drop", "<target>.md" or null, "<one-sentence reason>"]}`,
 with one entry for every memory.
 
+Every memory must earn its place. The test (`session-memory` uses the same one
+before it saves; change both together):
+
+> Would a current Claude make a costly mistake without this memory, even with the
+> repo, its instruction files and its docs in reach?
+
+- **Costly** means lost data or money, a leak, a wrong result nobody notices, work
+  done twice, or a settled question asked again.
+- **What only the user can supply passes**, however short or old: their corrections
+  and choices, who they are, and links or setup outside the repo. It fails only if
+  `CLAUDE.md` / `AGENTS.md` already says the same thing. A lesson Claude wrote about
+  its own slip gets no such pass, even when its type is `feedback`.
+- **Settled decisions pass** ("declined", "don't re-raise"). They fail only if they
+  are out of date, or if a file already holds them where the next bullet allows.
+- **A doc or code comment counts as "in reach" only if a session would open it
+  before making the mistake.** A trap that fails silently usually needs its memory.
+- **These fail:** general good practice, guards against an older model's habits,
+  finished work, and errors that explain themselves.
+
 | Verdict | When |
 |---|---|
-| **keep** | A non-derivable fact or preference that is still true: user feedback on how to work, a decision and its why, setup outside the repo, a trap that is not written down anywhere else. |
-| **trim** | The lesson is worth keeping but the body is build narrative: commit lists, dated step logs, measurements that are now in docs. Keep the rule, the why, and the one fact that stops a repeat mistake. |
-| **merge** | Two or more memories teach one lesson. Name one surviving target. The target must itself be keep or trim. |
-| **drop** | Already in CLAUDE.md/AGENTS.md or `docs/`. A finished-feature record that the code and docs already hold. Stale or superseded. |
+| **keep** | Passes the test, and the body is already short. |
+| **trim** | Passes the test, but the body holds more than the rule, the why, and the one fact that stops a repeat mistake. |
+| **merge** | Passes the test, but another memory teaches the same lesson. Name one surviving target. The target must itself be keep or trim. |
+| **drop** | Fails the test. The reason must give the proof: the file that holds the fact, or why it is out of date or general. |
 
 Judgement rules:
 - **The usage signal is weak evidence.** A memory can do its work through its
   index line alone and never be opened. Use `sessions_read` to break ties, not to
   decide.
-- **Do not drop feedback because it is short or old.** User corrections are the
-  most valuable type. Drop one only if CLAUDE.md now says the same thing.
-- **A "settled decision, don't re-raise" memory is a keep**, even if it looks
-  stale. Its job is to stop a repeat question.
+- **Before a drop, look for the one fact the doc lacks**, such as a user preference
+  inside a config note. If there is one, trim to it.
+- **A rule that matters in every session** may belong in `CLAUDE.md` / `AGENTS.md`.
+  Keep it, and start its reason with "Move to AGENTS.md?". Move it only after the
+  user approves that move, then delete the memory.
 - `paths_missing` means "check it". It does not mean "drop it". The regex also
   catches false hits such as globs.
 - Check that every source you cite exists (`ls docs/<name>.md`) before a verdict
@@ -74,16 +94,16 @@ python3 ~/.claude/skills/memory-review/scripts/build_page.py <work_dir> "<Projec
 ```
 
 It checks `verdicts.json` (every file covered, no merge into a dropped or merged
-file) and writes `<work_dir>/memory-review.html`. Publish it with the Artifact
-tool:
-- `file_path`: that html
-- `capabilities: {"db": {}}`
-- `icon: "list"`
-- a one-sentence `description`
+file) and writes `<work_dir>/memory-review.html`. Publish it
+private, with icon `list` and the `db` capability, using the tools this session has:
+- **Artifact tool:** `file_path` that html, `capabilities: {"db": {}}`, and a
+  one-sentence `description`.
+- **`mcp__claude-artifacts__*` tools:** `publish_files` with that html as
+  `index.html`, then `declare_capabilities` with `{"db": {}}`.
 
 The page saves each changed row to db as `decisions/<stem>`. A "Done reviewing"
-click writes `review/status`. Verify once: ArtifactData `list` on `decisions`
-must return with no error (it will be empty).
+click writes `review/status`. Verify once: ArtifactData `list`
+(or `db_list`) on `decisions` must return with no error (it will be empty).
 
 Tell the user: the link, the counts per verdict, and what to do. Every row starts
 on your pick. They change only the rows they disagree with, can add a note, then
@@ -91,9 +111,13 @@ click **Done reviewing** and tell you "done". Stop and wait.
 
 ## 4. Read the decisions
 
-When the user says done, load ArtifactData (ToolSearch `select:ArtifactData`) and run:
-- `list` on collection `decisions`, with `query.limit: 1000` and `out_dir: <work_dir>/decisions-raw`
-- `get` on `review/status`
+When the user says done, read the decisions and `review/status`:
+- **ArtifactData** (ToolSearch `select:ArtifactData`): `list` on collection
+  `decisions`, with `query.limit: 1000` and `out_dir: <work_dir>/decisions-raw`,
+  then `get` on `review/status`.
+- **`mcp__claude-artifacts__*` tools:** `db_list` on `decisions` with `limit: 1000`
+  and `as_file: true`, then `db_get` on `review/status`. The file has one JSON
+  object per line. Write each one's `data` to `<work_dir>/decisions-raw/<id>.json`.
 
 Then:
 
@@ -135,9 +159,10 @@ deletes drop and merge files, redirects merge links, and removes their index
 lines. It prints dangling links and unindexed files.
 
 Then finish by hand:
-- **MEMORY.md:** for every trimmed or merge-target file, rewrite its index line as
-  `- [Title](file.md) — hook`, under ~150 chars, with the hook stating the rule
-  itself rather than the topic. Keep the other lines as they are.
+- **MEMORY.md:** for every trimmed or merge-target file, and every line over 150
+  characters, rewrite the index line as `- [Title](file.md) — hook`, under 150
+  characters, with the hook stating the rule itself rather than the topic. Keep
+  the other lines as they are.
 - **Dangling links "dropped in this review":** point each one at the doc or
   CLAUDE.md that now holds that content (for example `` `docs/settings.md` ``), or
   remove the link. Leave links that were "already missing before". They mark
